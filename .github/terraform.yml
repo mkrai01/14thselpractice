@@ -1,0 +1,193 @@
+name: Terraform CI/CD
+
+on:
+
+  # ==========================================
+  # PR CREATE / UPDATE
+  # ONLY TERRAFORM PLAN
+  # ==========================================
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+  # ==========================================
+  # AFTER PR MERGE
+  # TERRAFORM APPLY
+  # ==========================================
+  push:
+    branches:
+      - main
+
+  # ==========================================
+  # MANUAL RUN
+  # ==========================================
+  workflow_dispatch:
+
+
+permissions:
+  contents: read
+
+
+jobs:
+
+  # ==========================================
+  # JOB 1 - TERRAFORM PLAN
+  # ==========================================
+
+  terraform-plan:
+
+    name: Terraform Plan
+
+    if: github.event_name == 'pull_request'
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # --------------------------
+      # Checkout
+      # --------------------------
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # --------------------------
+      # Terraform
+      # --------------------------
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      # --------------------------
+      # Azure Login
+      # --------------------------
+      - name: Azure Login
+        run: |
+          az login \
+            --service-principal \
+            --username "dfa40f6a-4dbd-4ab5-b3b3-59fd4aaf47c5" \
+            --password "fUx8Q~Z7uDdxp-loUIBXMhf.S3y3gPCEDHRdDcc." \
+            --tenant "71de1bb5-ad71-4d44-947d-ea6848c11e93"
+
+      # --------------------------
+      # Azure Subscription
+      # --------------------------
+      - name: Set Azure Subscription
+        run: |
+          az account set \
+            --subscription "fc4ff682-f59a-49fa-afe4-086f6b5ac324"
+
+      # --------------------------
+      # Check Azure Login
+      # --------------------------
+      - name: Azure Account
+        run: az account show
+
+      # --------------------------
+      # Terraform Format
+      # --------------------------
+      - name: Terraform Format
+        run: terraform fmt -check -recursive
+
+      # --------------------------
+      # Terraform Init
+      # --------------------------
+      - name: Terraform Init
+        run: terraform init
+
+      # --------------------------
+      # Terraform Validate
+      # --------------------------
+      - name: Terraform Validate
+        run: terraform validate
+
+      # --------------------------
+      # Terraform Plan
+      # --------------------------
+      - name: Terraform Plan
+        run: terraform plan
+
+
+  # ==========================================
+  # JOB 2 - TERRAFORM APPLY
+  # RUNS ONLY AFTER MERGE TO MAIN
+  # ==========================================
+
+  terraform-apply:
+
+    name: Terraform Apply
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # --------------------------
+      # Checkout MAIN
+      # --------------------------
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # --------------------------
+      # Terraform
+      # --------------------------
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      # --------------------------
+      # Azure Login
+      # --------------------------
+      - name: Azure Login
+        run: |
+          az login \
+            --service-principal \
+            --username "dfa40f6a-4dbd-4ab5-b3b3-59fd4aaf47c5" \
+            --password "fUx8Q~Z7uDdxp-loUIBXMhf.S3y3gPCEDHRdDcc." \
+            --tenant "71de1bb5-ad71-4d44-947d-ea6848c11e93"
+
+      # --------------------------
+      # Azure Subscription
+      # --------------------------
+      - name: Set Azure Subscription
+        run: |
+          az account set \
+            --subscription "fc4ff682-f59a-49fa-afe4-086f6b5ac324"
+
+      # --------------------------
+      # Check Azure Login
+      # --------------------------
+      - name: Azure Account
+        run: az account show
+
+      # --------------------------
+      # Terraform Format
+      # --------------------------
+      - name: Terraform Format
+        run: terraform fmt -check -recursive
+
+      # --------------------------
+      # Terraform Init
+      # --------------------------
+      - name: Terraform Init
+        run: terraform init
+
+      # --------------------------
+      # Terraform Validate
+      # --------------------------
+      - name: Terraform Validate
+        run: terraform validate
+
+      # --------------------------
+      # Terraform Plan
+      # --------------------------
+      - name: Terraform Plan
+        run: terraform plan
+
+      # --------------------------
+      # Terraform Apply
+      # --------------------------
+      - name: Terraform Apply
+        run: terraform apply -auto-approve
